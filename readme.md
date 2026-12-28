@@ -1,6 +1,6 @@
 # Apex Claims Management — Full-Stack QA Automation Framework
 
-[![Apex Claims E2E & API Tests](https://github.com/dany-002/apex-claims-qa-portfolio/actions/workflows/playwright.yml/badge.svg)](https://github.com/dany-002/apex-claims-qa-portfolio/actions/workflows/playwright.yml)
+[![Apex Claims E2E & API Tests](https://github.com/dany-002/claims-qa-automation/actions/workflows/playwright.yml/badge.svg)](https://github.com/dany-002/claims-qa-automation/actions/workflows/playwright.yml)
 
 An end-to-end QA automation framework and full-stack Insurance Claims Management system built with **Playwright, TypeScript, k6, Node.js/Express, React, and PostgreSQL**.
 
