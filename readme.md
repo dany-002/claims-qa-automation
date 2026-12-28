@@ -2,9 +2,9 @@
 
 [![Apex Claims E2E & API Tests](https://github.com/dany-002/apex-claims-qa-portfolio/actions/workflows/playwright.yml/badge.svg)](https://github.com/dany-002/apex-claims-qa-portfolio/actions/workflows/playwright.yml)
 
-An end-to-end QA automation framework and full-stack Insurance Claims Management system built with **Playwright, TypeScript, Node.js/Express, React, and PostgreSQL**.
+An end-to-end QA automation framework and full-stack Insurance Claims Management system built with **Playwright, TypeScript, k6, Node.js/Express, React, and PostgreSQL**.
 
-This repository demonstrates production-style test architecture—combining UI automation, REST API contract testing, programmatic test data seeding, Page Object Model (POM), and containerized CI/CD execution in GitHub Actions.
+This repository demonstrates production-style test architecture—combining UI automation, REST API contract testing, programmatic test data seeding, Page Object Model (POM), API load testing, and CI/CD execution in GitHub Actions.
 
 ---
 
@@ -21,8 +21,8 @@ This repository demonstrates production-style test architecture—combining UI a
                                   │ Browser (Chromium)│ HTTP (REST / JWT)
                                   ▼                   ▼
                         ┌──────────────────┐  ┌───────────────────┐
-                        │  React Frontend  ├──►  Node/Express API │
-                        │  (localhost:5173)│  │  (localhost:4000) │
+                        │  React Frontend  ├──►  Node/Express API │◄── k6 Load Test
+                        │  (localhost:5173)│  │  (localhost:4000) │    (20 Concurrent VUs)
                         └──────────────────┘  └─────────┬─────────┘
                                                         │ SQL
                                                         ▼
@@ -60,6 +60,19 @@ The automated suite validates **11 core scenarios (8 UI + 3 API)** mapped direct
 
 ---
 
+## Performance Testing (k6)
+
+A k6 load test (`performance/claims-load.js`) simulates concurrent user traffic against the Express + PostgreSQL backend to measure API stability and latency under load.
+
+* **Load Profile:** Ramps up to 10 VUs (15s), holds at 20 concurrent VUs (30s), and ramps down to 0 VUs (15s).
+* **User Flow:** Authenticates via `POST /api/auth/login` and fetches claims via `GET /api/claims` using the returned JWT token.
+* **SLA Thresholds:** Error rate `< 1%` (`http_req_failed`) and `p(95)` response time `< 500ms` (`http_req_duration`).
+* **Benchmark & Bottleneck Finding:**
+  * **1 VU Baseline:** `0%` error rate, `p(95) = 102.27ms` (Pass).
+  * **20 Concurrent VUs (778 total requests):** Maintained a **`0%` error rate** across all 389 iterations, while `p(95)` latency rose to **`1.19s`** (breaching the `500ms` SLA)—pinpointing CPU contention from repeated concurrent `bcrypt` password hashing during login impacting downstream `/api/claims` response times.
+
+---
+
 ## CI/CD Pipeline Overview
 
 Configured in `.github/workflows/playwright.yml`, the pipeline triggers on every `push` and `pull_request` to `main` on `ubuntu-latest`:
@@ -83,6 +96,8 @@ apex-claims-qa-portfolio/
 │   ├── pages/                 # Page Object Models (loginpage, claimspage, adjusterpage)
 │   ├── tests/                 # UI & API test specifications
 │   └── playwright.config.ts   # Playwright test runner configuration
+├── performance/
+│   └── claims-load.js         # k6 API load test script (20-VU ramp-up + SLA thresholds)
 ├── docs/                      # Insurance domain BRD.md & FRD.md
 └── Postman/                   # Exported Postman API test collection
 ```
@@ -92,8 +107,9 @@ apex-claims-qa-portfolio/
 ## Local Setup & Execution
 
 ### Prerequisites
-* Node.js v20+
-* PostgreSQL 15+ running locally (configure connection in `backend/.env`)
+- Node.js v20+
+- PostgreSQL 15+ running locally (configure connection in `backend/.env`)
+- [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) (for running performance tests)
 
 ### 1. Start Backend & Seed Baseline Data
 ```bash
@@ -123,10 +139,16 @@ npx playwright test --project=chromium --workers=1
 npx playwright show-report
 ```
 
+### 5. Run k6 Load Test
+*(With the backend running on port `4000`)*
+```bash
+k6 run performance/claims-load.js
+```
+
 ---
 
 ## Known Limitations & Scaling Roadmap
 
-* **Parallel Worker Scaling:** Currently runs with `--workers=1` because Adjuster tests target `.first()` matching rows in a shared DB. Next iteration: capture the unique `claim_id` returned by the API seed response and target rows by ID to enable full multi-worker parallelization.
-* **Cross-Browser Matrix:** Expand GitHub Actions to run a matrix across Chromium, Firefox, and WebKit on nightly schedules while keeping Chromium as the fast PR gate.
-* **Demo Walkthrough:** *Link to 2-minute architectural & CI walkthrough video (in progress).*
+- **Parallel Worker Scaling:** Currently runs with `--workers=1` because Adjuster tests target `.first()` matching rows in a shared DB. Next iteration: capture the unique `claim_id` returned by the API seed response and target rows by ID to enable full multi-worker parallelization.
+- **Cross-Browser Matrix:** Expand GitHub Actions to run a matrix across Chromium, Firefox, and WebKit on nightly schedules while keeping Chromium as the fast PR gate.
+- **Demo Walkthrough:** *Link to 2-minute architectural & CI walkthrough video (in progress).*

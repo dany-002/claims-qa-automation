@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/loginpage';
-import { AdjusterPage } from '../pages/adjusterpage';
+import { LoginPage } from '../Pages/loginpage';
+import { AdjusterPage } from '../Pages/adjusterpage';
 
 test.beforeEach(async ({ page, request }) => {
   // 1. Log in as Alice via API to get her token
