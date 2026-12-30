@@ -76,11 +76,14 @@ A k6 load test (`performance/claims-load.js`) simulates concurrent user traffic 
 ## CI/CD Pipeline Overview
 
 Configured in `.github/workflows/playwright.yml`, the pipeline triggers on every `push` and `pull_request` to `main` on `ubuntu-latest`:
+* **`schedule` (`0 2 * * *`):** Scheduled daily regression run at 2:00 AM UTC (7:30 AM IST) — *note: GitHub pauses scheduled runs on public repos after 60 days of inactivity.*
+* **`workflow_dispatch`:** Enables a manual **Run workflow** button in the GitHub Actions tab for on-demand smoke runs without pushing code.
 
 1. **Provision Database:** Spins up an isolated `postgres:15` service container with health checks (`pg_isready`).
 2. **Clean Install:** Runs `npm ci` across `backend`, `frontend`, and `e2e` for reproducible dependency resolution, then installs Playwright Chromium binaries.
 3. **Seed & Boot:** Executes `npm run seed`, starts the Express API and Vite frontend in the background, and blocks via `wait-on` until `/api/health` and `:5173` respond.
 4. **Execute & Archive:** Runs `npx playwright test --project=chromium --workers=1` and uploads `e2e/playwright-report/` as a downloadable artifact (`retention-days: 14`, `if: always()`).
+
 
 ---
 
