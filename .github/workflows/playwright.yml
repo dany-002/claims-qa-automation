@@ -5,7 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
-    schedule:
+  schedule:
     - cron: '0 2 * * *' # Runs daily at 2:00 AM UTC (7:30 AM IST)
   workflow_dispatch:    # Adds the manual "Run workflow" button in Actions
 
